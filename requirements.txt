@@ -1,0 +1,12 @@
+# Core dependency — the matching layer
+# Install from sibling directory: pip install -e ../jaccardserve
+# or: pip install git+https://github.com/AnmolPanchal/jaccardserve.git
+
+# vLLM (must match the version used in jaccardserve)
+vllm>=0.21.0
+
+# Judge harness
+openai>=1.0.0
+
+# int8 quantization for 7B judge on 16 GB VRAM
+bitsandbytes>=0.48.1
