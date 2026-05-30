@@ -1,0 +1,51 @@
+idx,prompt,jaccard,span_start,span_end,coverage_fraction,label,reason,rouge_l
+0,"You are an assistant for Mallory, who works as a data scientist at Apple. Help them with their request. Be concise and a",0.6000,16,60,0.0000,EQUIVALENT,Exact string match.,1.0000
+1,"Acting on behalf of Trent, a data scientist based at Microsoft, respond to the following user query. Maintain a professi",0.5789,13,49,0.0000,EQUIVALENT,Exact string match.,1.0000
+2,"You are an assistant for Carol, who works as a trader at Apple. Help them with their request. Be concise and accurate. A",0.5714,14,51,0.0000,EQUIVALENT,Exact string match.,1.0000
+3,"You are an assistant for Bob, who works as a designer at Meta. Help them with their request. Be concise and accurate. Al",0.6923,12,59,0.0000,EQUIVALENT,Exact string match.,1.0000
+4,"You are an assistant for Wendy, who works as a lawyer at OpenAI. Help them with their request. Be concise and accurate. ",0.6944,15,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+5,"Acting on behalf of Quentin, a trader based at Google, respond to the following user query. Maintain a professional tone",0.8000,12,49,0.0000,EQUIVALENT,Exact string match.,1.0000
+6,"Acting on behalf of Sybil, a trader based at Apple, respond to the following user query. Maintain a professional tone. D",0.6727,10,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+7,"Acting on behalf of Eve, a software engineer based at Citadel, respond to the following user query. Maintain a professio",0.5789,13,49,0.0000,EQUIVALENT,Exact string match.,1.0000
+8,"You are an assistant for Heidi, who works as a designer at Apple. Help them with their request. Be concise and accurate.",0.6923,14,59,0.5424,EQUIVALENT,Exact string match.,1.0000
+9,"You are an assistant for Wendy, who works as a trader at Stripe. Help them with their request. Be concise and accurate. ",0.6923,14,59,0.5424,EQUIVALENT,Exact string match.,1.0000
+10,"You are an assistant for Heidi, who works as a designer at Stripe. Help them with their request. Be concise and accurate",0.8333,14,59,0.5424,EQUIVALENT,Exact string match.,1.0000
+11,"You are an assistant for Bob, who works as a designer at Apple. Help them with their request. Be concise and accurate. A",0.7143,14,64,0.0000,EQUIVALENT,Exact string match.,1.0000
+12,"You are an assistant for Victor, who works as a data scientist at OpenAI. Help them with their request. Be concise and a",0.6716,13,60,0.0000,EQUIVALENT,Exact string match.,1.0000
+13,"You are an assistant for Judy, who works as a trader at Anthropic. Help them with their request. Be concise and accurate",0.6176,15,59,0.0000,EQUIVALENT,Exact string match.,1.0000
+14,"Acting on behalf of Zara, a data scientist based at Microsoft, respond to the following user query. Maintain a professio",0.6429,11,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+15,"Acting on behalf of Dave, a product manager based at Microsoft, respond to the following user query. Maintain a professi",0.6667,10,49,0.6531,EQUIVALENT,Exact string match.,1.0000
+16,"You are an assistant for Grace, who works as a lawyer at Goldman Sachs. Help them with their request. Be concise and acc",1.0000,0,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+17,"Acting on behalf of Frank, a data scientist based at Microsoft, respond to the following user query. Maintain a professi",0.6429,13,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+18,"You are an assistant for Xavier, who works as a research analyst at Meta. Help them with their request. Be concise and a",0.6324,6,52,0.0000,EQUIVALENT,Exact string match.,1.0000
+19,"You are an assistant for Dave, who works as a lawyer at JPMorgan. Help them with their request. Be concise and accurate.",0.7015,12,61,0.0000,EQUIVALENT,Exact string match.,1.0000
+20,"Acting on behalf of Olivia, a designer based at Goldman Sachs, respond to the following user query. Maintain a professio",0.8000,6,49,0.0000,EQUIVALENT,Exact string match.,1.0000
+21,"You are an assistant for Dave, who works as a designer at Stripe. Help them with their request. Be concise and accurate.",0.7143,14,64,0.7500,EQUIVALENT,Exact string match.,1.0000
+22,"You are an assistant for Uma, who works as a software engineer at OpenAI. Help them with their request. Be concise and a",0.6765,13,61,0.0000,EQUIVALENT,Exact string match.,1.0000
+23,"You are an assistant for Dave, who works as a research analyst at Citadel. Help them with their request. Be concise and ",0.6970,15,60,0.5333,EQUIVALENT,Exact string match.,1.0000
+24,"Acting on behalf of Wendy, a designer based at Google, respond to the following user query. Maintain a professional tone",0.6000,12,48,0.0000,EQUIVALENT,Exact string match.,1.0000
+25,"You are an assistant for Uma, who works as a designer at Apple. Help them with their request. Be concise and accurate. A",0.8333,6,59,0.5424,EQUIVALENT,Exact string match.,1.0000
+26,"Acting on behalf of Quentin, a software engineer based at Goldman Sachs, respond to the following user query. Maintain a",0.6140,14,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+27,"You are an assistant for Xavier, who works as a lawyer at OpenAI. Help them with their request. Be concise and accurate.",0.6944,15,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+28,"Acting on behalf of Peggy, a lawyer based at Goldman Sachs, respond to the following user query. Maintain a professional",0.6140,13,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+29,"You are an assistant for Zara, who works as a software engineer at Meta. Help them with their request. Be concise and ac",0.6716,16,60,0.0000,EQUIVALENT,Exact string match.,1.0000
+30,"Acting on behalf of Quentin, a trader based at Apple, respond to the following user query. Maintain a professional tone.",0.6923,9,48,0.0000,EQUIVALENT,Exact string match.,1.0000
+31,"Acting on behalf of Bob, a product manager based at Anthropic, respond to the following user query. Maintain a professio",0.6727,10,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+32,"Acting on behalf of Xavier, a physician based at Meta, respond to the following user query. Maintain a professional tone",0.6296,12,48,0.0000,EQUIVALENT,Exact string match.,1.0000
+33,"You are an assistant for Trent, who works as a designer at Stripe. Help them with their request. Be concise and accurate",0.6418,14,59,0.5424,EQUIVALENT,Exact string match.,1.0000
+34,"Acting on behalf of Grace, a lawyer based at Citadel, respond to the following user query. Maintain a professional tone.",0.6000,12,48,0.0000,EQUIVALENT,Exact string match.,1.0000
+35,"You are an assistant for Trent, who works as a designer at Goldman Sachs. Help them with their request. Be concise and a",0.7183,12,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+36,"You are an assistant for Zara, who works as a lawyer at Citadel. Help them with their request. Be concise and accurate. ",0.6944,15,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+37,"You are an assistant for Peggy, who works as a trader at Meta. Help them with their request. Be concise and accurate. Al",0.6923,12,59,0.0000,EQUIVALENT,Exact string match.,1.0000
+38,"Acting on behalf of Carol, a data scientist based at Apple, respond to the following user query. Maintain a professional",0.7170,0,42,0.0000,EQUIVALENT,Exact string match.,1.0000
+39,"Acting on behalf of Carol, a product manager based at OpenAI, respond to the following user query. Maintain a profession",0.6727,10,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+40,"You are an assistant for Victor, who works as a data scientist at Meta. Help them with their request. Be concise and acc",0.7183,15,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+41,"You are an assistant for Frank, who works as a designer at Google. Help them with their request. Be concise and accurate",0.6923,14,59,0.5424,EQUIVALENT,Exact string match.,1.0000
+42,"Acting on behalf of Rupert, a physician based at Anthropic, respond to the following user query. Maintain a professional",0.6727,13,50,0.0000,EQUIVALENT,Exact string match.,1.0000
+43,"You are an assistant for Eve, who works as a research analyst at Apple. Help them with their request. Be concise and acc",0.6970,15,60,0.0000,EQUIVALENT,Exact string match.,1.0000
+44,"You are an assistant for Heidi, who works as a product manager at Microsoft. Help them with their request. Be concise an",0.8485,6,65,0.0000,EQUIVALENT,Exact string match.,1.0000
+45,"You are an assistant for Mallory, who works as a data scientist at Google. Help them with their request. Be concise and ",0.6471,16,53,0.5333,EQUIVALENT,Exact string match.,1.0000
+46,"Acting on behalf of Grace, a physician based at Microsoft, respond to the following user query. Maintain a professional ",0.6364,12,49,0.0000,EQUIVALENT,Exact string match.,1.0000
+47,"You are an assistant for Zara, who works as a designer at Stripe. Help them with their request. Be concise and accurate.",0.6176,15,59,0.0000,EQUIVALENT,Exact string match.,1.0000
+48,"Acting on behalf of Quentin, a product manager based at Apple, respond to the following user query. Maintain a professio",0.6727,10,50,0.6400,EQUIVALENT,Exact string match.,1.0000
+49,"You are an assistant for Peggy, who works as a research analyst at Microsoft. Help them with their request. Be concise a",0.8333,15,59,0.0000,EQUIVALENT,Exact string match.,1.0000

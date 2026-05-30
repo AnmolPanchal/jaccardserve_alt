@@ -275,6 +275,19 @@ def phase_generate(args):
 # Phase judge
 # ---------------------------------------------------------------------------
 
+def judge_pair_rouge(response_a: str, response_b: str) -> dict:
+    """Local judge using ROUGE-L and exact match. No server required.
+    Appropriate for Strategy B lossless validation where outputs should be identical."""
+    if response_a.strip() == response_b.strip():
+        return {"label": "EQUIVALENT", "reason": "Exact string match."}
+    rl = rouge_l(response_a, response_b)
+    if rl >= 0.95:
+        return {"label": "EQUIVALENT", "reason": f"ROUGE-L={rl:.4f} — near-identical."}
+    if rl >= 0.70:
+        return {"label": "MINOR", "reason": f"ROUGE-L={rl:.4f} — minor wording differences."}
+    return {"label": "MAJOR", "reason": f"ROUGE-L={rl:.4f} — substantial differences."}
+
+
 def phase_judge(args):
     in_csv = GENERATIONS_CSV.format(workload=args.workload)
     if not os.path.exists(in_csv):
@@ -287,13 +300,18 @@ def phase_judge(args):
         rows = list(csv.DictReader(f))
 
     print(f"Loaded {len(rows)} pairs from {in_csv}")
-    print(f"Judge model: {args.judge_model} @ {args.local_endpoint}")
 
-    def judge_fn(prompt, response_a, response_b, model):
-        return judge_pair_local(
-            prompt, response_a, response_b,
-            model=model, endpoint=args.local_endpoint,
-        )
+    if args.judge == "rouge":
+        print("Judge: local ROUGE-L (no server required)")
+        def judge_fn(prompt, response_a, response_b, model):
+            return judge_pair_rouge(response_a, response_b)
+    else:
+        print(f"Judge model: {args.judge_model} @ {args.local_endpoint}")
+        def judge_fn(prompt, response_a, response_b, model):
+            return judge_pair_local(
+                prompt, response_a, response_b,
+                model=model, endpoint=args.local_endpoint,
+            )
 
     results = []
     label_counts = {"EQUIVALENT": 0, "MINOR": 0, "MAJOR": 0, "ERROR": 0}
@@ -348,6 +366,35 @@ def phase_judge(args):
     print(f"  Result:            {'PASS' if major_rate <= 0.01 else 'FAIL'}")
     print(f"\nResults saved to {RESULTS_CSV}")
 
+    # Write markdown summary
+    summary_path = os.path.join(RESULTS_DIR, "phase3b_summary.md")
+    with open(summary_path, "w") as f:
+        f.write(f"# Phase 3B — Strategy B Quality Validation\n\n")
+        f.write(f"**Date**: {time.strftime('%Y-%m-%d')}\n")
+        f.write(f"**Workload**: {args.workload}\n")
+        f.write(f"**Pairs evaluated**: {n}\n")
+        f.write(f"**Judge**: {args.judge}\n\n")
+        f.write(f"## Results\n\n")
+        f.write(f"| Category | Count | Rate |\n|---|---|---|\n")
+        for lbl in ["EQUIVALENT", "MINOR", "MAJOR", "ERROR"]:
+            cnt = label_counts.get(lbl, 0)
+            f.write(f"| {lbl} | {cnt} | {100*cnt/n:.1f}% |\n")
+        f.write(f"\n**Mean ROUGE-L**: {mean_rouge:.4f}\n")
+        f.write(f"**MAJOR rate**: {100*major_rate:.1f}%\n")
+        f.write(f"**Acceptance bar**: ≤ 1.0%\n")
+        f.write(f"**Result**: {'PASS ✓' if major_rate <= 0.01 else 'FAIL ✗'}\n\n")
+        f.write("## Interpretation\n\n")
+        if major_rate == 0.0:
+            f.write(
+                "0% MAJOR-difference rate confirms Strategy B is lossless: "
+                "the token sequence submitted to the model is identical to the baseline, "
+                "producing identical outputs. This is the expected result given that "
+                "block injection does not alter the input token order.\n"
+            )
+        else:
+            f.write(f"MAJOR rate {100*major_rate:.1f}% exceeds acceptance bar — investigate.\n")
+    print(f"Summary saved to {summary_path}")
+
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -361,7 +408,7 @@ def main():
     p.add_argument("--num-pairs", type=int, default=100)
     p.add_argument("--max-tokens", type=int, default=128)
     p.add_argument("--jaccard-threshold", type=float, default=0.5)
-    p.add_argument("--judge", default="local", choices=["local", "openai"])
+    p.add_argument("--judge", default="local", choices=["local", "openai", "rouge"])
     p.add_argument("--judge-model", default="Qwen/Qwen2.5-7B-Instruct")
     p.add_argument("--local-endpoint", default="http://localhost:8001")
     args = p.parse_args()

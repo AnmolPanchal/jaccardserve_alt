@@ -1,143 +1,124 @@
 """
-Strategy B gateway: JaccardServe matching layer + same-position KV reuse.
+Strategy B gateway: JaccardServe matching + same-position alignment filter.
 
-This wraps the original JaccardServe gateway and adds the Strategy B filter.
-When a match is found, it checks for position alignment before attempting
-KV injection. Non-aligned matches fall through to normal prefill.
-
-Usage:
-    from strategy_b.gateway_b import GatewayB, GatewayBStats
-
-    gw = GatewayB(tokenizer=tok_fn, jaccard_threshold=0.5, ...)
-    result = gw.process(request_id, prompt_str)
-    if result.has_injection:
-        # use result.injection_plan with engine_b
-    else:
-        # normal prefill with result.target_tokens
+Wraps JaccardServeGateway (the matching layer) and adds position-alignment
+filtering. Only requests where the matched span sits at the same absolute
+token offset in both donor and target are declared Strategy B candidates.
+These are the cases where donor KV blocks can be injected directly with no
+RoPE re-rotation.
 """
 
-import sys
 import os
-from dataclasses import dataclass, field
-from typing import Optional, Callable
+import sys
+from dataclasses import dataclass
+from typing import Callable, Optional
 
-# JaccardServe matching layer lives in the sibling repo.
-# Add it to path when running from within jaccardserve_alt.
-_JS_ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "jaccardserve")
-if os.path.isdir(_JS_ROOT) and _JS_ROOT not in sys.path:
-    sys.path.insert(0, os.path.dirname(_JS_ROOT))
+_JACCARDSERVE_ROOT = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "jaccardserve")
+)
+if os.path.isdir(_JACCARDSERVE_ROOT) and _JACCARDSERVE_ROOT not in sys.path:
+    sys.path.insert(0, _JACCARDSERVE_ROOT)
 
 from jaccardserve.gateway import JaccardServeGateway  # type: ignore
+from jaccardserve.banded_lsh import BandingConfig  # type: ignore
 
-from .position_filter import MatchResult, filter_to_aligned, AlignedMatch
-from .block_injector import InjectionPlan, build_injection_plan
+from .position_filter import AlignedMatch
 
 
 @dataclass
 class GatewayBResult:
     request_id: str
-    target_tokens: list[int]
+    target_tokens: list
     has_injection: bool = False
     aligned_match: Optional[AlignedMatch] = None
-    injection_plan: Optional[InjectionPlan] = None  # None until donor blocks are known
 
 
 @dataclass
 class GatewayBStats:
     total: int = 0
-    js_hits: int = 0          # JaccardServe found a match
-    aligned_hits: int = 0     # Match was position-aligned (Strategy B fires)
-    misses: int = 0           # No JS match or not aligned
+    js_hits: int = 0        # JaccardServe found a candidate above threshold
+    aligned_hits: int = 0   # Candidate was position-aligned (Strategy B fires)
+    misses: int = 0         # No hit or not aligned
 
 
 class GatewayB:
     """
     Strategy B gateway.
 
-    Wraps JaccardServe's matching layer and adds position-alignment filtering.
-    The block injection step (build_injection_plan) is deferred until the caller
-    provides the donor's physical block mapping; this gateway handles the
-    match detection and alignment check only.
-
     Args:
-        tokenizer: Callable str -> list[int].  Same signature as JaccardServeGateway.
+        tokenizer: str -> list[int]. Same signature as JaccardServeGateway.
         jaccard_threshold: Minimum Jaccard similarity for a match.
-        num_bands: LSH banding parameter.
-        rows_per_band: LSH rows per band.
-        shingle_width: Token n-gram width for shingling.
-        position_tolerance: Allowable position shift (tokens) for alignment check.
+        num_bands: LSH banding parameter (b).
+        rows_per_band: LSH rows per band (r).
+        shingle_width: Token n-gram width.
+        position_tolerance: Allowable absolute-position shift (tokens).
             0 = exact same-position only (minimal Strategy B).
     """
 
     def __init__(
         self,
-        tokenizer: Callable[[str], list[int]],
+        tokenizer: Callable,
         jaccard_threshold: float = 0.5,
         num_bands: int = 20,
         rows_per_band: int = 4,
         shingle_width: int = 5,
         position_tolerance: int = 0,
     ):
+        banding = BandingConfig(num_bands=num_bands, rows_per_band=rows_per_band)
         self._js = JaccardServeGateway(
             tokenizer=tokenizer,
-            jaccard_threshold=jaccard_threshold,
-            num_bands=num_bands,
-            rows_per_band=rows_per_band,
             shingle_width=shingle_width,
+            banding=banding,
+            jaccard_threshold=jaccard_threshold,
         )
         self._position_tolerance = position_tolerance
-        self._donor_tokens: dict[str, list[int]] = {}  # request_id -> tokens
+        # request_id -> token_ids (for building AlignedMatch objects)
+        self._token_cache: dict[str, list] = {}
         self.stats = GatewayBStats()
 
     def process(self, request_id: str, prompt: str) -> GatewayBResult:
-        """
-        Process an incoming request.
-
-        Returns a GatewayBResult. If has_injection=True, the caller should
-        obtain the donor's physical block mapping and call build_injection_plan.
-        """
         self.stats.total += 1
 
-        target_tokens = self._js.tokenize(prompt)
+        # Run the full JaccardServe matching pipeline
+        plan, token_ids = self._js.match(prompt)
+        token_ids = list(token_ids)
 
-        # Query the JaccardServe matching layer
-        js_result = self._js.lookup(prompt)
+        # Always register this request as a potential future donor
+        self._js.register(request_id, token_ids, worker_id="w0")
+        self._token_cache[request_id] = token_ids
 
-        if js_result is None:
+        if plan.donor_request_id is None or plan.matched_target_span is None:
             self.stats.misses += 1
-            self._register_donor(request_id, target_tokens)
-            return GatewayBResult(request_id=request_id, target_tokens=target_tokens)
+            return GatewayBResult(request_id=request_id, target_tokens=token_ids)
 
         self.stats.js_hits += 1
-        donor_id = js_result["donor_id"]
-        donor_tokens = self._donor_tokens.get(donor_id, [])
 
-        raw_match = MatchResult(
-            donor_id=donor_id,
-            donor_tokens=donor_tokens,
-            target_tokens=target_tokens,
-            span_start=js_result["span_start"],
-            span_end=js_result["span_end"],
-            jaccard=js_result["jaccard"],
-        )
+        target_start, target_end = plan.matched_target_span
+        donor_start, donor_end   = plan.matched_donor_span
 
-        aligned = filter_to_aligned(raw_match, tolerance=self._position_tolerance)
-
-        if aligned is None:
+        # Position-alignment check: span must start at the same absolute offset
+        if abs(target_start - donor_start) > self._position_tolerance:
             self.stats.misses += 1
-            self._register_donor(request_id, target_tokens)
-            return GatewayBResult(request_id=request_id, target_tokens=target_tokens)
+            return GatewayBResult(request_id=request_id, target_tokens=token_ids)
+
+        # Fetch donor tokens from our cache (registered on a prior call)
+        donor_tokens = self._token_cache.get(plan.donor_request_id)
+        if donor_tokens is None:
+            self.stats.misses += 1
+            return GatewayBResult(request_id=request_id, target_tokens=token_ids)
 
         self.stats.aligned_hits += 1
-        self._register_donor(request_id, target_tokens)
+        aligned = AlignedMatch(
+            donor_id=plan.donor_request_id,
+            donor_tokens=donor_tokens,
+            target_tokens=token_ids,
+            span_start=target_start,   # same as donor_start for aligned matches
+            span_end=target_end,
+            jaccard=plan.measured_jaccard,
+        )
         return GatewayBResult(
             request_id=request_id,
-            target_tokens=target_tokens,
+            target_tokens=token_ids,
             has_injection=True,
             aligned_match=aligned,
         )
-
-    def _register_donor(self, request_id: str, tokens: list[int]) -> None:
-        self._donor_tokens[request_id] = tokens
-        # Also register with the underlying JaccardServe index
-        self._js.register(request_id)

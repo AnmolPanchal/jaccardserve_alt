@@ -1,0 +1,3 @@
+workload,total,mh_aligned_hits,mh_aligned_hit_rate,mh_mean_coverage,mh_median_coverage,sh_aligned_hits,sh_aligned_hit_rate,sh_mean_coverage,sh_median_coverage,minhash_wins_rate,minhash_wins_coverage
+templated_chat,300,104,0.3466666666666667,0.6117084329108267,0.6274509803921569,298,0.9933333333333333,0.42624512195649106,0.18333333333333332,False,True
+multi_doc_summ,300,47,0.15666666666666668,0.32159048014981934,0.2318840579710145,116,0.38666666666666666,0.18969105280208257,0.24175824175824176,False,True

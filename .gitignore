@@ -3,6 +3,6 @@ __pycache__/
 *.egg-info/
 .venv*/
 venv*/
-*.csv
-!results/.gitkeep
 *.log
+.DS_Store
+paper/
